@@ -1,21 +1,61 @@
-# vizion <= 2.2.1 — OS command injection via `folder` (CWE-78)
+# vizion ≤ 2.2.1 — OS command injection via the repository path (CWE-78)
 
-**Embargoed:** reported to VulnCheck for coordinated disclosure on 2026-12-17. Keep private until the CVE is published.
+![status](https://img.shields.io/badge/status-embargoed-orange?style=flat-square)
+![CWE](https://img.shields.io/badge/CWE-78-555?style=flat-square)
+![CVSS 3.1](https://img.shields.io/badge/CVSS%203.1-7.3%20High-d93f0b?style=flat-square)
+![npm](https://img.shields.io/badge/npm-vizion%20%E2%89%A4%202.2.1-cb3837?style=flat-square&logo=npm)
 
-Every git/hg/svn command is built as `cd '<folder>';<cmd>` and run with `child_process.exec`. A single quote in a repository's path breaks out of the quotes and the rest of the directory name runs as shell commands. Reachable through `analyze`, `isUpToDate`, `update`, `revertTo`, `prev` and `next`.
+> **Private until the CVE is published.** Reported to VulnCheck (CNA) for coordinated disclosure on 2026-12-17.
 
-## Run
+## TL;DR
 
-```bash
-./poc/run.sh      # needs node, npm, git; installs vizion@2.2.1 locally
+| | |
+|---|---|
+| **Package** | [`vizion`](https://www.npmjs.com/package/vizion) — git/hg/svn metadata for a folder (~1.1M weekly downloads, 1,860 dependents; historically used by PM2) |
+| **Affected** | all versions ≤ 2.2.1 (latest) |
+| **Sink** | every command is built as `cd '<folder>';<cmd>` and run with `child_process.exec` |
+| **Trigger** | a repository whose path contains `'` — e.g. `repo'; id > out.txt; echo '` |
+| **Reachable via** | `analyze`, `isUpToDate`, `update`, `revertTo`, `prev`, `next` (`{ folder }`) |
+| **Fix** | `execFile(cmd, args, { cwd: folder })` — what PM2 7 did in its embedded rewrite |
+
+### Scope (tested, not assumed)
+
+- **PM2 ≤ 6.x** depends on vizion but its automatic git parsing is **disabled by default** (`ENABLE_GIT_PARSING: false`): starting an app in a crafted directory did **not** execute (`poc/poc-pm2.sh`).
+- **PM2 ≥ 7.0** replaced vizion with an `execFile`-based rewrite: not affected.
+- Real exposure: tools that call vizion directly on directories an attacker can name (deploy dashboards, CI helpers, repository browsers, uploaded/cloned projects).
+
+## Quick start
+
+```sh
+./poc/run.sh     # node, npm, git. Installs vizion@2.2.1 into poc/node_modules (no install scripts)
 ```
 
-Expected output: `[+] vizion.analyze executed injected command: uid=...`
+Expected: `[+] vizion.analyze executed injected command: uid=...`
 
-| file | what it shows |
+## Root cause
+
+```js
+// lib/cliCommand.js (UNIX)
+function cdToPath(folder) { return "cd '" + folder + "'"; }   // embedded quote not escaped
+// commands joined with ";" -> the injected part runs even though `cd` fails
+```
+
+An earlier fix added a hex check on `revision` in `revertTo`; `folder` was never covered.
+
+## Files
+
+| File | What it shows |
 |---|---|
-| `poc/poc-lib.js` | creates a repo named `repo'; id > vizion-pwned.txt; echo '` and calls `vizion.analyze()` |
-| `poc/poc-pm2.sh` | scope check against pm2: **pm2 6.x does not reach the sink by default** (`ENABLE_GIT_PARSING: false`); pm2 7.x uses an `execFile` rewrite |
-| `REPORT.md` | full write-up: root cause, scope, CVSS (~7.3), fix |
+| `poc/poc-lib.js` | creates a repo with a crafted name and calls `vizion.analyze()` |
+| `poc/poc-pm2.sh` | scope check against a real PM2 daemon (isolated `PM2_HOME`) |
+| `REPORT.md` | full report sent to the CNA, including the PM2 scope note |
 
-Run only on your own machine. Author: Thales Matheus Vasconcelos ([@0xVyper](https://github.com/0xVyper)).
+## Disclosure timeline
+
+| Date | Event |
+|---|---|
+| 2026-12-17 | Found, PoC written, reported to VulnCheck (submission `6629d95c-…`) |
+| — | Vendor notified by VulnCheck |
+| — | CVE assigned / published → make this repository public |
+
+Run only on machines you own. Author: **Thales Matheus Vasconcelos** ([@0xVyper](https://github.com/0xVyper) · [duality.zip](https://duality.zip)).
