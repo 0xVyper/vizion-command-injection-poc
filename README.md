@@ -1,11 +1,11 @@
 # vizion ≤ 2.2.1 — OS command injection via the repository path (CWE-78)
 
-![status](https://img.shields.io/badge/status-embargoed-orange?style=flat-square)
+![status](https://img.shields.io/badge/status-public-blue?style=flat-square)
 ![CWE](https://img.shields.io/badge/CWE-78-555?style=flat-square)
 ![CVSS 3.1](https://img.shields.io/badge/CVSS%203.1-7.3%20High-d93f0b?style=flat-square)
 ![npm](https://img.shields.io/badge/npm-vizion%20%E2%89%A4%202.2.1-cb3837?style=flat-square&logo=npm)
 
-> **Private until the CVE is published.** Reported to VulnCheck (CNA) for coordinated disclosure on 2026-12-17.
+> Reported to VulnCheck on 2026-12-17; closed without a CVE on 2026-12-22 (no release or commit in years). Upstream: [keymetrics/vizion#40](https://github.com/keymetrics/vizion/issues/40).
 
 ## TL;DR
 
@@ -48,14 +48,14 @@ An earlier fix added a hex check on `revision` in `revertTo`; `folder` was never
 |---|---|
 | `poc/poc-lib.js` | creates a repo with a crafted name and calls `vizion.analyze()` |
 | `poc/poc-pm2.sh` | scope check against a real PM2 daemon (isolated `PM2_HOME`) |
-| `REPORT.md` | full report sent to the CNA, including the PM2 scope note |
+| `REPORT.md` | full report sent to VulnCheck, including the PM2 scope note |
 
 ## Disclosure timeline
 
 | Date | Event |
 |---|---|
 | 2026-12-17 | Found, PoC written, reported to VulnCheck (submission `6629d95c-…`) |
-| — | Vendor notified by VulnCheck |
-| — | CVE assigned / published → make this repository public |
+| 2026-12-22 | VulnCheck closes without a CVE; issue #40 opened |
+| 2026-12-22 | Repository made public |
 
 Run only on machines you own. Author: **Thales Matheus Vasconcelos** ([@0xVyper](https://github.com/0xVyper) · [duality.zip](https://duality.zip)).
